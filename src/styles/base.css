@@ -1,0 +1,226 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: 1.45;
+  /* clip (e não hidden) para não criar contêiner de rolagem e manter o rodapé "sticky" */
+  overflow-x: clip;
+}
+
+body {
+  min-height: 100dvh;
+  transition: background-color 0.4s var(--ease), color 0.4s var(--ease);
+}
+
+#root {
+  position: relative;
+  min-height: 100dvh;
+  isolation: isolate;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.15;
+}
+
+p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 0.85rem;
+}
+.center {
+  text-align: center;
+}
+
+.display {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(1.6rem, 7vw, 2.8rem);
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.kicker {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+}
+
+/* ───────── Layout das páginas (mobile first) ───────── */
+.page {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+}
+
+.screen {
+  width: 100%;
+  max-width: 560px;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: calc(16px + var(--safe-top)) 16px 0;
+}
+
+@media (min-width: 768px) {
+  .screen {
+    padding-top: calc(28px + var(--safe-top));
+    gap: 20px;
+  }
+}
+
+/* ───────── Fundo animado ───────── */
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: radial-gradient(120% 80% at 50% 0%, var(--bg-2), var(--bg) 70%);
+  pointer-events: none;
+}
+.bg__blob {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.9;
+  will-change: transform;
+}
+.bg__blob--a {
+  background: var(--blob-a);
+  top: -30vmax;
+  left: -20vmax;
+  animation: drift-a 26s ease-in-out infinite alternate;
+}
+.bg__blob--b {
+  background: var(--blob-b);
+  bottom: -35vmax;
+  right: -25vmax;
+  animation: drift-b 32s ease-in-out infinite alternate;
+}
+.bg__blob--c {
+  background: var(--blob-c);
+  width: 40vmax;
+  height: 40vmax;
+  top: 40%;
+  left: 55%;
+  animation: drift-c 22s ease-in-out infinite alternate;
+}
+.bg__grid {
+  position: absolute;
+  inset: -50%;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 44px 44px;
+  transform: perspective(600px) rotateX(55deg) translateY(10%);
+  mask-image: radial-gradient(circle at 50% 60%, #000 10%, transparent 60%);
+}
+.bg__eyes {
+  position: absolute;
+  display: flex;
+  gap: 10px;
+  opacity: 0;
+  animation: blink 9s ease-in-out infinite;
+}
+.bg__eyes i {
+  width: 9px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent-2);
+  box-shadow: 0 0 12px var(--accent-2);
+}
+.bg__eyes i:last-child {
+  background: var(--danger);
+  box-shadow: 0 0 12px var(--danger);
+}
+:root[data-theme='light'] .bg__eyes {
+  display: none;
+}
+.bg__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 45%, var(--vignette) 100%);
+}
+
+@keyframes drift-a {
+  to { transform: translate(18vmax, 12vmax) scale(1.1); }
+}
+@keyframes drift-b {
+  to { transform: translate(-16vmax, -10vmax) scale(1.15); }
+}
+@keyframes drift-c {
+  to { transform: translate(-30vmax, -20vmax) scale(0.8); }
+}
+@keyframes blink {
+  0%, 70%, 100% { opacity: 0; }
+  76%, 86% { opacity: 0.85; }
+  80% { opacity: 0.1; }
+}
+
+/* Movimento reduzido / animações simples */
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+:root[data-motion='simple'] .bg__blob,
+:root[data-motion='simple'] .bg__eyes,
+:root[data-motion='reduced'] .bg__eyes {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg__blob,
+  .bg__eyes {
+    animation: none;
+  }
+}
