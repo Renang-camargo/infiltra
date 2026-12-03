@@ -4,6 +4,7 @@ import type { RoomView } from '../../shared/types';
 import { playSfx } from '../audio/audio';
 import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
+import { EyeToggle, SecretText, useSecretVisibility } from '../components/SecretCard';
 import { Button } from '../components/ui';
 import { api } from '../net/client';
 import { useSettings, vibrate } from '../settings/settings';
@@ -19,6 +20,7 @@ export function Reveal({ room }: { room: RoomView }) {
   const priv = room.private;
   const isImpostor = priv?.role === 'impostor';
   const participants = room.players.filter((p) => p.inGame);
+  const { visible, toggle } = useSecretVisibility(room.matchNumber);
   const readyCount = participants.filter((p) => p.ready).length;
 
   useEffect(() => {
@@ -95,7 +97,7 @@ export function Reveal({ room }: { room: RoomView }) {
                       {priv.hint ? (
                         <div className="secret">
                           <span>Sua dica</span>
-                          <strong>{priv.hint}</strong>
+                          <SecretText text={priv.hint} visible={visible} />
                         </div>
                       ) : (
                         <div className="secret secret--none">
@@ -111,13 +113,19 @@ export function Reveal({ room }: { room: RoomView }) {
                       <h2 className="role-card__title">VOCÊ NÃO É O IMPOSTOR</h2>
                       <div className="secret">
                         <span>{priv.themeName}</span>
-                        <strong>{priv.word}</strong>
+                        <SecretText text={priv.word ?? ''} visible={visible} />
                       </div>
                       <p className="role-card__tip">Fale sobre a palavra sem entregá-la ao impostor.</p>
                     </>
                   )}
                 </div>
               </motion.button>
+              {stage === 'revealed' && (
+                <motion.div className="reveal__eye" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}>
+                  <EyeToggle visible={visible} onToggle={toggle} />
+                  <small className="muted">{visible ? 'Esconda antes de passar o celular ou mostrar a tela.' : 'Sua informação está oculta. Toque para ver de novo.'}</small>
+                </motion.div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

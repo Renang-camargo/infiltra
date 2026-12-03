@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { MAX_IMPOSTORS, MAX_PLAYERS, MIN_IMPOSTORS, MIN_PLAYERS, maxImpostorsFor } from '../../shared/rules';
+import { MAX_IMPOSTORS, MAX_PLAYERS, MIN_IMPOSTORS, MIN_PLAYERS, eliminationTarget, maxImpostorsFor } from '../../shared/rules';
 import { THEMES } from '../../shared/themes';
 import type { RoomView } from '../../shared/types';
 import { playSfx } from '../audio/audio';
 import { Icon } from '../components/Icon';
+import { ModeCards } from '../components/ModeCards';
 import { PlayerCard } from '../components/PlayerCard';
 import { Button, Glass, IconButton, ScreenHeader, Stepper, Toggle } from '../components/ui';
 import { copyCode, shareRoom } from '../lib/share';
@@ -101,6 +102,8 @@ export function Lobby({ room, onProfile }: { room: RoomView; onProfile: () => vo
             <h2 className="section-title">Configurações da partida</h2>
             {!isHost && <span className="tag">só o host altera</span>}
           </div>
+          <h3 className="field-label">Modo de jogo</h3>
+          <ModeCards compact value={settings.mode} disabled={!isHost} onChange={(m) => m !== settings.mode && void api.updateSettings({ mode: m })} />
           <Stepper
             label="Máximo de jogadores"
             value={settings.maxPlayers}
@@ -111,7 +114,7 @@ export function Lobby({ room, onProfile }: { room: RoomView; onProfile: () => vo
           />
           <Stepper
             label="Impostores"
-            hint={connected < MIN_PLAYERS ? `Mínimo de ${MIN_PLAYERS} jogadores para jogar` : `Com ${connected} jogadores: até ${maxImp}`}
+            hint={`${connected < MIN_PLAYERS ? `Mínimo de ${MIN_PLAYERS} jogadores` : `Com ${connected} jogadores: até ${maxImp}`} · vencem com ${eliminationTarget(settings.impostors)} eliminações`}
             value={settings.impostors}
             min={MIN_IMPOSTORS}
             max={MAX_IMPOSTORS}

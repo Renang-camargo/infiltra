@@ -2,7 +2,10 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Background } from './components/Background';
 import { ConnectionBanner, Toasts } from './components/Feedback';
+import { setMusicMode } from './audio/audio';
+import { ReactionStream } from './components/Reactions';
 import { useNet } from './net/client';
+import { Create } from './screens/Create';
 import { Elimination } from './screens/Elimination';
 import { Home } from './screens/Home';
 import { Join } from './screens/Join';
@@ -15,7 +18,7 @@ import { SettingsScreen } from './screens/SettingsScreen';
 import { Voting } from './screens/Voting';
 import { applySettingsToDocument, useSettings } from './settings/settings';
 
-type Local = 'home' | 'join';
+type Local = 'home' | 'join' | 'create';
 type Overlay = 'profile' | 'settings' | null;
 
 const inviteCode = new URLSearchParams(location.search).get('sala') ?? '';
@@ -42,6 +45,16 @@ export function App() {
   const [overlay, setOverlay] = useState<Overlay>(null);
 
   useEffect(() => applySettingsToDocument(settings), [settings]);
+
+  // Trilha de suspense: começa quando a partida inicia, intensifica na votação,
+  // vira fanfarra no fim e silencia fora das partidas.
+  const phase = room?.phase;
+  useEffect(() => {
+    if (phase === 'reveal' || phase === 'playing' || phase === 'elimination') setMusicMode('match');
+    else if (phase === 'voting') setMusicMode('voting');
+    else if (phase === 'ended') setMusicMode('victory');
+    else setMusicMode('off');
+  }, [phase]);
 
   // Ao entrar numa sala, o link de convite é consumido; ao sair, volta-se ao menu inicial.
   const inRoom = !!room;
@@ -85,6 +98,9 @@ export function App() {
         screen = <Results room={room} />;
         break;
     }
+  } else if (local === 'create') {
+    screenId = 'create';
+    screen = <Create onBack={() => setLocal('home')} onProfile={() => setOverlay('profile')} />;
   } else if (local === 'join') {
     screenId = 'join';
     screen = (
@@ -98,7 +114,7 @@ export function App() {
     );
   } else {
     screenId = 'home';
-    screen = <Home onJoin={() => setLocal('join')} onProfile={() => setOverlay('profile')} onSettings={() => setOverlay('settings')} />;
+    screen = <Home onCreate={() => setLocal('create')} onJoin={() => setLocal('join')} onProfile={() => setOverlay('profile')} onSettings={() => setOverlay('settings')} />;
   }
 
   const reduced = settings.reducedMotion || !settings.richAnimations;
@@ -111,6 +127,7 @@ export function App() {
       <AnimatePresence mode="wait" initial={false}>
         <Page id={screenId}>{screen}</Page>
       </AnimatePresence>
+      {room && room.phase !== 'lobby' && room.phase !== 'ended' && !overlay && <ReactionStream room={room} />}
     </MotionConfig>
   );
 }

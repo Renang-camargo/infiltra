@@ -1,4 +1,4 @@
-import { AVATAR_COUNT, MAX_IMPOSTORS, MAX_PLAYERS, MIN_IMPOSTORS, MIN_PLAYERS, NAME_MAX } from '../shared/rules.js';
+import { AVATAR_COUNT, GAME_MODES, MAX_IMPOSTORS, MAX_PLAYERS, MIN_IMPOSTORS, MIN_PLAYERS, NAME_MAX, type GameMode } from '../shared/rules.js';
 import { THEME_IDS } from '../shared/themes.js';
 import type { Profile, RoomSettings } from '../shared/types.js';
 
@@ -43,12 +43,19 @@ export function cleanSettingsPatch(raw: unknown): Partial<RoomSettings> | string
     if (typeof r.impostorHint !== 'boolean') return 'Opção de dica inválida';
     patch.impostorHint = r.impostorHint;
   }
+  if ('mode' in r) {
+    if (!isMode(r.mode)) return 'Modo de jogo inválido';
+    patch.mode = r.mode;
+  }
   return patch;
 }
+
+export const isMode = (v: unknown): v is GameMode => typeof v === 'string' && (GAME_MODES as readonly string[]).includes(v);
 
 export const DEFAULT_SETTINGS: RoomSettings = {
   maxPlayers: 8,
   impostors: 1,
   themes: [...THEME_IDS],
   impostorHint: true,
+  mode: 'local',
 };

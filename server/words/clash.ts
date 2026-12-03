@@ -2,7 +2,7 @@ import type { WordPair } from './types.js';
 
 export const clash: WordPair[] = [
   ['P.E.K.K.A', 'Armadura'],
-  ['Mini P.E.K.K.A', 'Panquecas'],
+  ['Mini P.E.K.K.A', 'Armadura'],
   ['Corredor', 'Porco'],
   ['Mosqueteira', 'Precisão'],
   ['Mega Cavaleiro', 'Salto'],
@@ -18,7 +18,7 @@ export const clash: WordPair[] = [
   ['Barril de Goblins', 'Arremesso'],
   ['Exército de Esqueletos', 'Multidão'],
   ['Golem', 'Divisão'],
-  ['Dragão Infernal', 'Aquecimento'],
+  ['Dragão Infernal', 'Derreter'],
   ['Torre Inferno', 'Derreter'],
   ['Sparky', 'Carga'],
   ['Lenhador', 'Floresta'],
@@ -27,7 +27,7 @@ export const clash: WordPair[] = [
   ['Princesa', 'Distância'],
   ['Arqueiras', 'Dupla'],
   ['Cavaleiro', 'Bigode'],
-  ['Bárbaros', 'Quarteto'],
+  ['Bárbaros', 'Clássico'],
   ['Goblin Gigante', 'Mochila'],
   ['Rei Esqueleto', 'Almas'],
   ['Cavaleiro Dourado', 'Sequência'],

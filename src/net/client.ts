@@ -1,5 +1,6 @@
 import { io, type Socket } from 'socket.io-client';
-import type { Ack, Profile, RoomSettings, RoomView } from '../../shared/types';
+import type { GameMode } from '../../shared/rules';
+import type { Ack, Profile, ReactionEvent, RoomPreview, RoomSettings, RoomView } from '../../shared/types';
 import { playSfx } from '../audio/audio';
 import { createStore, randomToken, useStore } from '../lib/store';
 
@@ -81,8 +82,23 @@ socket.on('connect_error', () => net.set((s) => ({ ...s, conn: 'offline' })));
 socket.on('room:state', (room: RoomView) => {
   const prev = net.get().room;
   if (prev && room.players.length > prev.players.length) playSfx('join');
+  // diferença entre o relógio do servidor e o local (os cronômetros vêm do servidor)
+  clockOffset = room.serverNow - Date.now();
   setRoom(room);
 });
+
+/** Reações: eventos efêmeros, mantidos por poucos segundos para a animação. */
+export const reactions = createStore<ReactionEvent[]>([]);
+export const useReactions = () => useStore(reactions);
+const REACTION_TTL = 3200;
+socket.on('room:reaction', (e: ReactionEvent) => {
+  reactions.set((list) => [...list.slice(-30), e]);
+  window.setTimeout(() => reactions.set((list) => list.filter((r) => r.id !== e.id)), REACTION_TTL);
+});
+
+let clockOffset = 0;
+/** "Agora" no relógio do servidor. */
+export const serverNow = () => Date.now() + clockOffset;
 socket.on('room:left', ({ reason }: { reason: string }) => {
   setRoom(null);
   toast(reason, 'error');
@@ -109,7 +125,8 @@ async function emit<T = object>(event: string, payload?: unknown, opts: { silent
 }
 
 export const api = {
-  createRoom: (profile: Profile) => emit<{ code: string }>('room:create', { profile }),
+  createRoom: (profile: Profile, mode: GameMode) => emit<{ code: string }>('room:create', { profile, mode }),
+  checkRoom: (code: string) => emit<{ room: RoomPreview }>('room:check', { code }, { silent: true }),
   joinRoom: (code: string, profile: Profile) => emit<{ code: string }>('room:join', { code, profile }, { silent: true }),
   async leaveRoom() {
     await emit('room:leave', undefined, { silent: true });
@@ -123,4 +140,7 @@ export const api = {
   ready: () => emit('game:ready'),
   requestVote: () => emit('vote:request'),
   castVote: (playerId: string) => emit('vote:cast', playerId),
+  submitWord: (word: string) => emit('turn:submit', word, { silent: true }),
+  sendChat: (text: string) => emit('chat:send', text, { silent: true }),
+  sendReaction: (emoji: string) => emit('reaction:send', emoji, { silent: true }),
 };

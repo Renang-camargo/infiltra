@@ -29,7 +29,7 @@ export function Results({ room }: { room: RoomView }) {
       <motion.div className="results__hero" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 140, damping: 14 }}>
         <span className="kicker">{iWon === null ? 'Fim de partida' : iWon ? 'Vitória!' : 'Derrota'}</span>
         <h1 className="display">{crewWon ? 'OS JOGADORES COMUNS VENCERAM!' : 'OS IMPOSTORES VENCERAM!'}</h1>
-        <p className="muted">{crewWon ? 'Todos os impostores foram descobertos.' : 'Os impostores igualaram o número de jogadores comuns.'}</p>
+        <p className="muted">{r.reason}</p>
       </motion.div>
 
       <div className="results__grid">
@@ -58,6 +58,7 @@ export function Results({ room }: { room: RoomView }) {
             <div><strong>{r.stats.votingRounds}</strong><span>votações</span></div>
             <div><strong>{r.stats.totalVotes}</strong><span>votos</span></div>
             <div><strong>{r.stats.eliminations.length}</strong><span>eliminados</span></div>
+            {room.settings.mode === 'online' && <div><strong>{r.stats.wordsSent}</strong><span>palavras</span></div>}
           </div>
           {r.stats.eliminations.length > 0 && (
             <ol className="timeline">
@@ -66,6 +67,7 @@ export function Results({ room }: { room: RoomView }) {
                   <span className="timeline__n">{i + 1}</span>
                   <Avatar index={e.avatar} size={28} ring={e.color} />
                   <span className="timeline__name">{e.name}</span>
+                  {e.reason === 'timeout' && <span className="tag" title="Eliminado por tempo esgotado">⏱️ tempo</span>}
                   <span className={`tag ${e.wasImpostor ? 'tag--out' : ''}`}>{e.wasImpostor ? 'impostor' : 'inocente'}</span>
                 </li>
               ))}

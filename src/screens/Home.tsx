@@ -1,28 +1,22 @@
 import { motion } from 'framer-motion';
-import { useState } from 'react';
 import { Avatar, characterName } from '../components/Avatar';
 import { Icon } from '../components/Icon';
 import { Logo } from '../components/Logo';
 import { Button, IconButton } from '../components/ui';
-import { api, useNet } from '../net/client';
-import { currentProfile, useProfile } from '../profile/profile';
+import { MAX_PLAYERS, MIN_PLAYERS } from '../../shared/rules';
+import { useNet } from '../net/client';
+import { useProfile } from '../profile/profile';
 
 interface Props {
+  onCreate: () => void;
   onJoin: () => void;
   onProfile: () => void;
   onSettings: () => void;
 }
 
-export function Home({ onJoin, onProfile, onSettings }: Props) {
+export function Home({ onCreate, onJoin, onProfile, onSettings }: Props) {
   const profile = useProfile();
   const { conn } = useNet();
-  const [creating, setCreating] = useState(false);
-
-  const create = async () => {
-    setCreating(true);
-    await api.createRoom(currentProfile());
-    setCreating(false);
-  };
 
   return (
     <div className="screen home">
@@ -44,14 +38,14 @@ export function Home({ onJoin, onProfile, onSettings }: Props) {
       </div>
 
       <motion.div className="home__actions" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, type: 'spring', stiffness: 120 }}>
-        <Button size="lg" block icon="plus" onClick={create} disabled={creating || conn !== 'online'}>
-          {creating ? 'Criando…' : 'Criar sala'}
+        <Button size="lg" block icon="plus" onClick={onCreate} disabled={conn !== 'online'}>
+          Criar sala
         </Button>
         <Button size="lg" block variant="secondary" icon="door" onClick={onJoin}>
           Entrar em uma sala
         </Button>
         <p className="home__hint">
-          <Icon name="users" size={14} /> De 3 a 12 jogadores · cada um no seu celular
+          <Icon name="users" size={14} /> De {MIN_PLAYERS} a {MAX_PLAYERS} jogadores · juntos ou online
         </p>
       </motion.div>
     </div>

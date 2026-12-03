@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import type { Server } from 'socket.io';
+import type { GameMode } from '../../shared/rules.js';
 import { Room, type Player } from './Room.js';
 
 /** Sem caracteres ambíguos (0/O, 1/I/L). */
@@ -32,11 +33,17 @@ export class RoomManager {
     return code.length === CODE_LENGTH ? code : null;
   }
 
-  create(): Room {
-    const room = new Room(this.newCode(), {
-      changed: (r) => this.scheduleBroadcast(r),
-      kicked: (r, p, reason) => this.notifyKicked(r, p, reason),
-    });
+  create(mode: GameMode = 'local'): Room {
+    const room = new Room(
+      this.newCode(),
+      {
+        changed: (r) => this.scheduleBroadcast(r),
+        kicked: (r, p, reason) => this.notifyKicked(r, p, reason),
+        // Reações são eventos efêmeros: vão para todos os sockets da sala, fora do estado.
+        reaction: (r, event) => this.io.to(r.code).emit('room:reaction', event),
+      },
+      mode,
+    );
     this.rooms.set(room.code, room);
     return room;
   }
