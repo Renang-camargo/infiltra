@@ -2,8 +2,12 @@ import { createStore, storage, useStore } from '../lib/store';
 
 export interface Settings {
   theme: 'dark' | 'light';
+  /** trilha de suspense durante as partidas */
   music: boolean;
+  /** volume da música (independente dos efeitos) */
+  musicVolume: number;
   sfx: boolean;
+  /** volume geral */
   volume: number;
   richAnimations: boolean;
   reducedMotion: boolean;
@@ -18,7 +22,8 @@ const systemReducedMotion =
 
 const DEFAULTS: Settings = {
   theme: 'dark',
-  music: false,
+  music: true,
+  musicVolume: 0.5,
   sfx: true,
   volume: 0.6,
   richAnimations: true,

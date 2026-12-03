@@ -18,14 +18,15 @@ export function tally(votes: Map<string, string>, candidates: string[]): TallyRe
 
 export type VotingOutcome =
   | { kind: 'eliminate'; playerId: string; votes: number; byLot: boolean }
-  | { kind: 'runoff'; candidates: string[] };
+  | { kind: 'runoff'; candidates: string[] }
+  | { kind: 'cancel' };
 
 /**
- * Decide o resultado da votação.
- * - Um único mais votado → eliminado.
- * - Empate → nova votação somente entre os empatados.
- * - Se um desempate termina novamente empatado entre os MESMOS candidatos,
- *   a eliminação é decidida por sorteio entre eles (evita laço infinito).
+ * Decide o resultado da votação (por todos terem votado OU por tempo esgotado).
+ * - Nenhum voto registrado (só acontece por tempo) → votação cancelada, sem eliminação.
+ * - Um único mais votado → eliminado (conta apenas os votos válidos registrados).
+ * - Empate na votação normal → desempate (+30 s) somente entre os empatados.
+ * - Empate no desempate → sorteio no servidor entre os empatados (nunca trava).
  */
 export function decide(
   votes: Map<string, string>,
@@ -34,9 +35,11 @@ export function decide(
   lot: (ids: string[]) => string,
 ): VotingOutcome {
   const { top, topVotes } = tally(votes, candidates);
-  if (top.length === 1) return { kind: 'eliminate', playerId: top[0], votes: topVotes, byLot: false };
-  if (isRunoff && top.length === candidates.length) {
-    return { kind: 'eliminate', playerId: lot(top), votes: topVotes, byLot: true };
+  if (topVotes === 0) {
+    // No desempate ninguém votou: sorteio entre os empatados para não travar.
+    return isRunoff ? { kind: 'eliminate', playerId: lot(candidates), votes: 0, byLot: true } : { kind: 'cancel' };
   }
+  if (top.length === 1) return { kind: 'eliminate', playerId: top[0], votes: topVotes, byLot: false };
+  if (isRunoff) return { kind: 'eliminate', playerId: lot(top), votes: topVotes, byLot: true };
   return { kind: 'runoff', candidates: top };
 }

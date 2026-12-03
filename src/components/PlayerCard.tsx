@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { PublicPlayer } from '../../shared/types';
 import { Avatar } from './Avatar';
 import { Icon } from './Icon';
+import { ReactionBubble } from './Reactions';
 
 interface Props {
   player: PublicPlayer;
@@ -51,6 +52,7 @@ export function PlayerCard({ player, isYou, index = 0, selected, disabled, onCli
           </span>
         )}
         {player.eliminated && <span className="player-card__stamp">✕</span>}
+        <ReactionBubble playerId={player.id} />
         {showReady && player.ready && (
           <span className="player-card__ready" title="Pronto">
             <Icon name="check" size={12} />

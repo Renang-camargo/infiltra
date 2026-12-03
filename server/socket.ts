@@ -1,8 +1,8 @@
 import type { Server, Socket } from 'socket.io';
-import type { Ack } from '../shared/types.js';
+import type { Ack, RoomPreview } from '../shared/types.js';
 import { RoomManager } from './rooms/RoomManager.js';
 import type { Player, Room } from './rooms/Room.js';
-import { cleanProfile, cleanSettingsPatch } from './validation.js';
+import { cleanProfile, cleanSettingsPatch, isMode } from './validation.js';
 
 type Reply<T = object> = (res: Ack<T>) => void;
 
@@ -67,8 +67,9 @@ export function registerSocketHandlers(io: Server, manager: RoomManager) {
       const reply = ackOf<{ code: string }>(cb);
       const profile = cleanProfile(payload?.profile);
       if (!profile) return reply(fail('Perfil inválido.'));
+      if (!isMode(payload?.mode)) return reply(fail('Escolha o modo de jogo (local ou online).'));
       leaveExisting();
-      const room = manager.create();
+      const room = manager.create(payload.mode);
       const player = room.addPlayer(token, profile);
       if (typeof player === 'string') return reply(fail(player));
       bind(room, player);
@@ -89,12 +90,25 @@ export function registerSocketHandlers(io: Server, manager: RoomManager) {
         return reply({ ok: true, code });
       }
       // Valida antes de sair da sala atual, para não perder o lugar à toa.
-      if (room.players.size >= room.settings.maxPlayers) return reply(fail('A sala está lotada.'));
+      const blocker = room.joinBlocker(token);
+      if (blocker) return reply(fail(blocker));
       leaveExisting();
       const player = room.addPlayer(token, profile);
       if (typeof player === 'string') return reply(fail(player));
       bind(room, player);
       reply({ ok: true, code });
+    });
+
+    /** Verifica a sala ANTES de entrar (existe, tem vaga, aceita entradas) para a etapa de personalização. */
+    socket.on('room:check', (payload, cb) => {
+      const reply = ackOf<{ room: RoomPreview }>(cb);
+      const code = RoomManager.normalizeCode(payload?.code);
+      if (!code) return reply(fail('Código inválido. Ele tem 5 caracteres.'));
+      const room = manager.get(code);
+      if (!room) return reply(fail('Sala não encontrada. Confira o código.'));
+      const blocker = room.joinBlocker(token);
+      if (blocker) return reply(fail(blocker));
+      reply({ ok: true, room: room.preview() });
     });
 
     /** Reconexão após queda de internet / recarregar a página. */
@@ -151,6 +165,9 @@ export function registerSocketHandlers(io: Server, manager: RoomManager) {
     action('game:lobby', (room, player) => room.backToLobby(player.id));
     action('game:ready', (room, player) => room.markReady(player.id));
     action('vote:request', (room, player) => room.requestVote(player.id));
+    action('turn:submit', (room, player, payload) => room.submitWord(player.id, payload));
+    action('chat:send', (room, player, payload) => room.sendChat(player.id, payload));
+    action('reaction:send', (room, player, payload) => room.sendReaction(player.id, payload));
     action('vote:cast', (room, player, payload) =>
       typeof payload === 'string' ? room.castVote(player.id, payload) : 'Voto inválido.',
     );

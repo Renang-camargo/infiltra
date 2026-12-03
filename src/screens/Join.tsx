@@ -1,48 +1,100 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
+import type { RoomPreview } from '../../shared/types';
 import { playSfx } from '../audio/audio';
+import { Icon } from '../components/Icon';
+import { modeLabel } from '../components/ModeCards';
+import { ProfileEditor } from '../components/ProfileEditor';
 import { Button, Glass, ScreenHeader } from '../components/ui';
 import { api, useNet } from '../net/client';
-import { currentProfile } from '../profile/profile';
+import { currentProfile, saveProfile } from '../profile/profile';
 
 const clean = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 
+/**
+ * Entrar em uma sala em duas etapas:
+ * 1) código → o servidor verifica se a sala existe e tem vaga;
+ * 2) personalização (nome + personagem) → só então entra na sala.
+ */
 export function Join({ onBack, initialCode = '' }: { onBack: () => void; initialCode?: string }) {
   const [code, setCode] = useState(clean(initialCode));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<RoomPreview | null>(null);
   const { conn } = useNet();
   const input = useRef<HTMLInputElement>(null);
   const autoTried = useRef(false);
 
-  const submit = async (value = code) => {
+  const check = async (value = code) => {
     if (value.length !== 5) {
       setError('O código tem 5 caracteres.');
       return;
     }
     setBusy(true);
     setError(null);
-    const res = await api.joinRoom(value, currentProfile());
+    const res = await api.checkRoom(value);
     setBusy(false);
-    if (!res.ok) {
+    if (res.ok) {
+      playSfx('join');
+      setPreview(res.room);
+    } else {
       setError(res.error);
       playSfx('error');
     }
   };
 
-  // Validação automática: ao completar os 5 caracteres (ou abrir um link de convite), tenta entrar.
+  const join = async (p: { name: string; avatar: number }) => {
+    if (!preview) return;
+    saveProfile(p);
+    setBusy(true);
+    const res = await api.joinRoom(preview.code, p);
+    setBusy(false);
+    if (!res.ok) {
+      // a sala pode ter lotado ou começado enquanto o jogador se personalizava
+      setPreview(null);
+      setError(res.error);
+      playSfx('error');
+    }
+  };
+
+  // Validação automática: ao completar os 5 caracteres (ou abrir um link de convite), verifica a sala.
   useEffect(() => {
-    if (code.length === 5 && conn === 'online' && !autoTried.current) {
+    if (code.length === 5 && conn === 'online' && !autoTried.current && !preview) {
       autoTried.current = true;
-      void submit(code);
+      void check(code);
     }
     if (code.length < 5) autoTried.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, conn]);
 
   useEffect(() => {
-    input.current?.focus();
-  }, []);
+    if (!preview) input.current?.focus();
+  }, [preview]);
+
+  if (preview) {
+    return (
+      <div className="screen join profile">
+        <ScreenHeader title="Antes de entrar" onBack={() => setPreview(null)} />
+        <ProfileEditor
+          initial={currentProfile()}
+          confirmLabel={busy ? 'Entrando…' : 'Confirmar e entrar'}
+          busy={busy}
+          onConfirm={(p) => void join(p)}
+          header={
+            <Glass className="join-preview" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
+              <span className="code-badge">{preview.code}</span>
+              <div>
+                <strong>Sala de {preview.hostName || 'um amigo'}</strong>
+                <small className="muted">
+                  <Icon name={preview.mode === 'online' ? 'globe' : 'sofa'} size={13} /> {modeLabel(preview.mode)} · {preview.players}/{preview.maxPlayers} jogadores
+                </small>
+              </div>
+            </Glass>
+          }
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="screen join">
@@ -51,7 +103,7 @@ export function Join({ onBack, initialCode = '' }: { onBack: () => void; initial
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            void submit();
+            void check();
           }}
         >
           <label htmlFor="room-code" className="field-label">Código da sala</label>
@@ -90,7 +142,7 @@ export function Join({ onBack, initialCode = '' }: { onBack: () => void; initial
             )}
           </AnimatePresence>
           <Button type="submit" size="lg" block icon="door" disabled={busy || code.length !== 5 || conn !== 'online'}>
-            {busy ? 'Entrando…' : 'Entrar'}
+            {busy ? 'Verificando…' : 'Continuar'}
           </Button>
         </form>
         <p className="muted small center">Peça o código para quem criou a sala.</p>

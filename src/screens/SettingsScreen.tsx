@@ -31,10 +31,24 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
 
       <Glass className="settings__group" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
         <h2 className="section-title">Som</h2>
-        <Toggle label="Música de fundo" description="Trilha ambiente de suspense" checked={s.music} onChange={(v) => updateSettings({ music: v })} />
+        <Toggle label="Música de suspense" description="Toca durante as partidas e fica mais tensa na votação" checked={s.music} onChange={(v) => updateSettings({ music: v })} />
+        <label className={`slider-row ${s.music ? '' : 'slider-row--off'}`}>
+          <span className="toggle-row__label">Volume da música</span>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={s.musicVolume}
+            disabled={!s.music}
+            onChange={(e) => updateSettings({ musicVolume: Number(e.target.value) })}
+            aria-valuetext={`${Math.round(s.musicVolume * 100)}%`}
+          />
+          <output>{Math.round(s.musicVolume * 100)}%</output>
+        </label>
         <Toggle label="Efeitos sonoros" checked={s.sfx} onChange={(v) => updateSettings({ sfx: v })} />
         <label className="slider-row">
-          <span className="toggle-row__label">Volume</span>
+          <span className="toggle-row__label">Volume geral</span>
           <input
             type="range"
             min={0}
